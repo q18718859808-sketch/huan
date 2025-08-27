@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI小说生成后端API测试</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 4px;
+            white-space: pre-wrap;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 5px 0;
+            box-sizing: border-box;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>AI小说生成后端API测试</h1>
+        
+        <div class="test-section">
+            <h2>1. 测试API连接</h2>
+            <button id="testConnection">测试连接</button>
+            <div id="connectionResult" class="result"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>2. AI内容生成测试</h2>
+            <label for="generatePrompt">提示词:</label>
+            <input type="text" id="generatePrompt" value="写一个关于未来世界的科幻故事开头">
+            
+            <label for="generateContext">上下文 (可选):</label>
+            <textarea id="generateContext" rows="4"></textarea>
+            
+            <label for="generateTitle">标题:</label>
+            <input type="text" id="generateTitle" value="未来世界">
+            
+            <button id="testGenerate">测试生成</button>
+            <div id="generateResult" class="result"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>3. 批量章节生成测试</h2>
+            <label for="batchProjectId">项目ID:</label>
+            <input type="text" id="batchProjectId" value="test-project">
+            
+            <label for="batchChapterCount">章节数量:</label>
+            <input type="number" id="batchChapterCount" value="3" min="1" max="10">
+            
+            <label for="batchBaseTitle">基础标题:</label>
+            <input type="text" id="batchBaseTitle" value="第">
+            
+            <label for="batchPrompt">提示词:</label>
+            <input type="text" id="batchPrompt" value="写一个关于冒险的故事">
+            
+            <button id="testBatchGenerate">测试批量生成</button>
+            <div id="batchGenerateResult" class="result"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>4. 保存章节测试</h2>
+            <label for="saveTitle">标题:</label>
+            <input type="text" id="saveTitle" value="测试章节">
+            
+            <label for="saveContent">内容:</label>
+            <textarea id="saveContent" rows="4">这是测试保存的章节内容。</textarea>
+            
+            <button id="testSave">测试保存</button>
+            <div id="saveResult" class="result"></div>
+        </div>
+    </div>
+
+    <script>
+        // API基础URL
+        const API_BASE_URL = 'http://localhost:5000/api';
+        
+        // 测试连接
+        document.getElementById('testConnection').addEventListener('click', async function() {
+            const button = this;
+            const resultDiv = document.getElementById('connectionResult');
+            
+            button.disabled = true;
+            resultDiv.className = 'result info';
+            resultDiv.textContent = '正在测试连接...';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/generate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        prompt: 'test',
+                        context: '',
+                        title: 'test',
+                        main_model: 'gemini-pro',
+                        preprocess_model: 'gemini-pro'
+                    })
+                });
+                
+                if (response.ok) {
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent = '连接成功！API服务器正在运行。';
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.textContent = `连接失败: ${response.status} ${response.statusText}`;
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `连接错误: ${error.message}`;
+            } finally {
+                button.disabled = false;
+            }
+        });
+        
+        // 测试AI内容生成
+        document.getElementById('testGenerate').addEventListener('click', async function() {
+            const button = this;
+            const resultDiv = document.getElementById('generateResult');
+            const prompt = document.getElementById('generatePrompt').value;
+            const context = document.getElementById('generateContext').value;
+            const title = document.getElementById('generateTitle').value;
+            
+            if (!prompt) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = '提示词不能为空';
+                return;
+            }
+            
+            button.disabled = true;
+            resultDiv.className = 'result info';
+            resultDiv.textContent = '正在生成内容...';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/generate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        prompt: prompt,
+                        context: context,
+                        title: title,
+                        main_model: 'gemini-pro',
+                        preprocess_model: 'gemini-pro'
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent = `生成成功:\n\n${result.content}`;
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.textContent = `生成失败: ${result.message || '未知错误'}`;
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `生成错误: ${error.message}`;
+            } finally {
+                button.disabled = false;
+            }
+        });
+        
+        // 测试批量章节生成
+        document.getElementById('testBatchGenerate').addEventListener('click', async function() {
+            const button = this;
+            const resultDiv = document.getElementById('batchGenerateResult');
+            const projectId = document.getElementById('batchProjectId').value;
+            const chapterCount = document.getElementById('batchChapterCount').value;
+            const baseTitle = document.getElementById('batchBaseTitle').value;
+            const prompt = document.getElementById('batchPrompt').value;
+            
+            if (!projectId || !chapterCount || !baseTitle || !prompt) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = '所有字段都不能为空';
+                return;
+            }
+            
+            button.disabled = true;
+            resultDiv.className = 'result info';
+            resultDiv.textContent = '正在批量生成章节...';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/batch-generate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        project_id: projectId,
+                        chapter_count: parseInt(chapterCount),
+                        base_title: baseTitle,
+                        prompt: prompt,
+                        main_model: 'gemini-pro',
+                        word_count: 200
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    let output = `批量生成成功，共生成${result.chapters.length}个章节:\n\n`;
+                    result.chapters.forEach((chapter, index) => {
+                        output += `${index + 1}. ${chapter.title}\n   字数: ${chapter.word_count}\n   内容预览: ${chapter.content.substring(0, 100)}...\n\n`;
+                    });
+                    
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent = output;
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.textContent = `批量生成失败: ${result.message || '未知错误'}`;
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `批量生成错误: ${error.message}`;
+            } finally {
+                button.disabled = false;
+            }
+        });
+        
+        // 测试保存章节
+        document.getElementById('testSave').addEventListener('click', async function() {
+            const button = this;
+            const resultDiv = document.getElementById('saveResult');
+            const title = document.getElementById('saveTitle').value;
+            const content = document.getElementById('saveContent').value;
+            
+            if (!title || !content) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = '标题和内容不能为空';
+                return;
+            }
+            
+            button.disabled = true;
+            resultDiv.className = 'result info';
+            resultDiv.textContent = '正在保存章节...';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/save-chapter`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        title: title,
+                        content: content,
+                        project_id: 'test-project',
+                        chapter_id: 'test-chapter'
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent = '章节保存成功！';
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.textContent = `保存失败: ${result.message || '未知错误'}`;
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `保存错误: ${error.message}`;
+            } finally {
+                button.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
